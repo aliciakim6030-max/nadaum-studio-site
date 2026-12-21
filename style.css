@@ -5,7 +5,7 @@ a{color:#ffb3d9}
 .wrap{max-width:960px;margin:0 auto;padding:0 20px}
 header{position:sticky;top:0;z-index:5;background:rgba(23,11,46,.85);backdrop-filter:blur(8px);border-bottom:1px solid #ffffff14}
 header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
-.logo{font-weight:900;font-size:20px;letter-spacing:-.5px;color:#fff;text-decoration:none}
+.logo{white-space:nowrap;font-weight:900;font-size:20px;letter-spacing:-.5px;color:#fff;text-decoration:none}
 .logo span{color:#ff7ab8}
 nav a{color:#d9ccef;text-decoration:none;margin-left:18px;font-weight:600;font-size:15px}
 nav a:hover{color:#fff}
