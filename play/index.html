@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>머지 스테이지</title>
+<meta name="claude:search" content="세로 화면용 머지 퍼즐 게임. 6×7 격자에서 같은 단계의 음악 물건 두 개를 끌어다 합쳐 음표에서 콘서트까지 11단계로 키우고, 주문을 채워 점수와 에너지를 얻는다. 어두운 무대 조명 분위기에 색이 분명한 둥근 타일. 광고는 테스트 화면으로 표시된다.">
+<meta name="description" content="같은 음악 물건 두 개를 끌어다 합쳐 음표에서 콘서트까지 키우는 머지 퍼즐 게임.">
+<meta name="theme-color" content="#1a0f33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{
+  --bg0:#0b0716; --bg1:#1a0f33; --gold:#ffc857; --pink:#ff4fa3; --cyan:#46e6ff;
+  --panel:rgba(255,255,255,.07); --line:rgba(255,255,255,.14);
+  --font:'Pretendard','Apple SD Gothic Neo','Noto Sans KR','Nanum Gothic','Malgun Gothic',sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;width:100%;overflow-x:hidden;overflow-x:clip;-webkit-touch-callout:none;overscroll-behavior:none;background:var(--bg0);color:#fff;font-family:var(--font);overflow:hidden;user-select:none;-webkit-user-select:none}
+body{display:flex;justify-content:center;align-items:stretch;
+  background:radial-gradient(120% 60% at 50% -10%,#3a1c6e 0%,#1a0f33 45%,#0b0716 100%);}
+#app{position:relative;width:100%;max-width:460px;min-width:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden;overflow:clip;
+  box-shadow:0 0 60px rgba(0,0,0,.6)}
+/* stage lights */
+.beam{position:absolute;top:-40px;width:160px;height:70%;pointer-events:none;opacity:.28;filter:blur(6px);mix-blend-mode:screen;z-index:0}
+.beam.l{left:-30px;background:linear-gradient(180deg,rgba(255,79,163,.9),rgba(255,79,163,0));clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);transform:rotate(18deg);transform-origin:top}
+.beam.r{right:-30px;background:linear-gradient(180deg,rgba(70,230,255,.9),rgba(70,230,255,0));clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);transform:rotate(-18deg);transform-origin:top}
+.screen{position:relative;z-index:1;flex:1;min-width:0;width:100%;display:none;flex-direction:column;min-height:0}
+.screen.on{display:flex}
+button{font-family:inherit;cursor:pointer;border:0;color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:16px;padding:12px 18px;font-size:17px;font-weight:800;
+  background:linear-gradient(180deg,#3a2a66,#261a49);border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 0 #150d2b,0 8px 18px rgba(0,0,0,.35);
+  transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #150d2b}
+.btn.primary{background:linear-gradient(180deg,#ffd36e,#f59d1a);color:#2b1500;border-color:#ffe6a8;box-shadow:0 5px 0 #9a5a05,0 10px 24px rgba(255,170,40,.35);font-size:22px;padding:15px 40px}
+.btn.pink{background:linear-gradient(180deg,#ff7bc0,#e0338a);box-shadow:0 4px 0 #7a1450,0 8px 18px rgba(255,79,163,.3)}
+.btn.small{font-size:14px;padding:8px 12px;border-radius:12px}
+.btn:disabled{opacity:.4;cursor:default}
+.preview-tag{position:absolute;top:calc(4px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:5;font-size:11px;letter-spacing:.5px;padding:3px 9px;border-radius:999px;
+  background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.2);color:#d8cff5;white-space:nowrap}
+
+/* ---------- start ---------- */
+#start{align-items:center;justify-content:center;gap:18px;padding:30px 22px;text-align:center}
+.logo-sub{font-size:13px;letter-spacing:6px;color:var(--cyan);font-weight:700}
+h1.title{margin:0;font-size:clamp(28px,11.5vw,58px);white-space:nowrap;font-weight:900;letter-spacing:-1px;line-height:1.1;
+  background:linear-gradient(180deg,#fff 10%,#ffd36e 55%,#ff7bc0 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 18px rgba(255,120,190,.45))}
+.logo-row{display:flex;gap:6px;align-items:flex-end;justify-content:center;height:76px}
+.logo-row .tile{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-size:30px;box-shadow:0 6px 14px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.35)}
+.logo-row .tile:nth-child(2){width:66px;height:66px;font-size:38px}
+.logo-row .tile:nth-child(3){width:54px;height:54px}
+.tagline{color:#cfc4ee;font-size:15px;line-height:1.55;margin:0;word-break:keep-all}
+.stat-card{display:flex;gap:16px;padding:12px 16px;max-width:100%;border-radius:18px;background:var(--panel);border:1px solid var(--line)}
+.stat-card div{display:flex;flex-direction:column;gap:2px}
+.stat-card span{font-size:12px;color:#b9addd;white-space:nowrap}
+.stat-card b{font-size:clamp(16px,5vw,22px);color:var(--gold);white-space:nowrap}
+.start-btns{display:flex;flex-direction:column;gap:12px;align-items:center;width:100%}
+.row{display:flex;gap:10px;align-items:center;justify-content:center}
+.start-btns .btn{width:220px;max-width:80vw;height:44px;padding:0 16px;font-size:16px;border-radius:14px}
+.start-btns .btn.primary{height:52px;font-size:20px;padding:0 16px}
+.chain{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:360px}
+.chain .c{display:flex;flex-direction:column;align-items:center;font-size:10px;color:#cfc4ee;width:46px;white-space:nowrap}
+.chain .c i{font-style:normal;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:19px;margin-bottom:2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+
+/* ---------- play ---------- */
+#play{padding:calc(24px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom));gap:8px}
+.topbar{display:flex;align-items:center;gap:6px}
+.icon-btn{width:40px;height:40px;border-radius:12px;font-size:19px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;padding:0}
+.icon-btn.pastel{border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 2px 6px rgba(0,0,0,.3)}
+.icon-btn.home{background:linear-gradient(180deg,#e6f6ff,#cbeafc);color:#2f7fb8}
+.icon-btn.snd{background:linear-gradient(180deg,#ffe8f2,#fbd0e3);color:#c2487f}
+.tb-ico{width:22px;height:22px;display:block}.tb-ico.sm{width:18px;height:18px;color:#ffb3d9}
+.score-box{flex:1;display:flex;flex-direction:column;align-items:center;line-height:1.05;padding:4px 6px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.score-box span{font-size:11px;color:#b9addd}
+.score-box b{font-size:22px;font-weight:900;color:#fff}
+.score-box.best b{color:var(--gold)}
+.orders{display:flex;gap:8px;align-items:stretch}
+.orders .label{white-space:nowrap;display:flex;align-items:center;font-size:12px;color:#cfc4ee;font-weight:700;padding:0 2px}
+.order{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.04));border:1.5px solid var(--line);min-height:62px;position:relative}
+.order .oicon{width:44px;height:44px;border-radius:11px;display:grid;place-items:center;font-size:26px;flex:none;box-shadow:inset 0 2px 0 rgba(255,255,255,.35)}
+.order .otext{display:flex;flex-direction:column;line-height:1.2;min-width:0;overflow:hidden}
+.order .otext b,.order .otext span{overflow:hidden;text-overflow:ellipsis}
+.order.ready{cursor:pointer}
+.order.ready .otext span{color:var(--gold);font-weight:800}
+.orders .order .otext span{white-space:nowrap}
+.order .otext b{font-size:15px;white-space:nowrap}
+.order .otext span{font-size:11px;color:#cfc4ee;white-space:nowrap}
+.order.ready{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,200,87,.35),0 0 18px rgba(255,200,87,.35);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 4px rgba(255,200,87,.2),0 0 24px rgba(255,200,87,.5)}}
+.order .deliver{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:13px;padding:7px 10px;border-radius:10px;background:linear-gradient(180deg,#ffd36e,#f59d1a);color:#2b1500;font-weight:900;box-shadow:0 3px 0 #9a5a05}
+.order.drop-hover{outline:3px dashed var(--gold)}
+
+.board-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#board{position:relative;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(7,1fr);gap:5px;padding:7px;
+  border-radius:20px;background:linear-gradient(180deg,#231645,#140c2b);border:2px solid rgba(255,200,87,.35);
+  box-shadow:0 0 0 4px rgba(0,0,0,.35),0 14px 30px rgba(0,0,0,.5),inset 0 0 30px rgba(120,70,220,.18);
+  touch-action:none}
+.cell{position:relative;border-radius:11px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.05)}
+.cell.target{box-shadow:inset 0 0 0 3px rgba(70,230,255,.8)}
+.item{position:absolute;inset:1px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -2px 0 rgba(0,0,0,.08),0 2px 5px rgba(0,0,0,.3);cursor:grab;touch-action:none;
+  animation:pop .22s ease-out}
+.item .em,.ghost .em{line-height:1;display:block}
+.ico{width:1em;height:1em;display:block}
+.oicon .ico,.chain .ico,.logo-row .ico{width:62%;height:62%}
+.item .nm{font-weight:800;line-height:1.1;margin-top:2px;white-space:nowrap}
+.item .lv{z-index:1;position:absolute;top:2px;left:3px;font-size:9px;font-weight:900;padding:0 4px;border-radius:6px;background:rgba(255,255,255,.7);line-height:13px}
+.item.merged{animation:merge .32s ease-out}
+.item.hint{animation:wiggle 1s infinite}
+@keyframes pop{from{transform:scale(.3);opacity:.2}to{transform:scale(1);opacity:1}}
+@keyframes merge{0%{transform:scale(.4)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes wiggle{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.ghost{position:fixed;z-index:50;pointer-events:none;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:0 10px 24px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,255,255,.4);transform:translate(-50%,-50%) scale(1.12);opacity:.95}
+.ghost .em{line-height:1}.ghost .nm{font-weight:800;line-height:1.1;margin-top:1px}
+.drag-src{opacity:.25}
+
+.bottom{display:flex;flex-direction:column;gap:6px}
+.genrow{display:flex;align-items:center;gap:8px}
+.energy{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:70px;padding:6px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.energy span{font-size:11px;color:#b9addd}
+.energy b{font-size:20px;color:#7fffd4}
+.energy.low b{color:#ff6b6b}
+#genBtn{flex:1;height:60px;border-radius:18px;font-size:20px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;
+  background:linear-gradient(180deg,#ff7bc0,#d62d86);box-shadow:0 5px 0 #7a1450,0 10px 22px rgba(255,79,163,.35);border:1px solid #ffb3dd}
+#genLabel{display:flex;align-items:center;gap:8px;line-height:1;margin-bottom:4px}
+.gen-note{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:#fff6c2;color:#2f7fb8;box-shadow:0 0 0 2px #fff,0 0 12px rgba(255,240,150,.9)}
+.gen-note svg{width:20px;height:20px}
+#genBtn{min-width:0;overflow:hidden}
+#genBtn small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px;font-size:12px;font-weight:700;opacity:.9}
+#genBtn.need{background:linear-gradient(180deg,#ffd36e,#f59d1a);color:#2b1500;border-color:#ffe6a8;box-shadow:0 5px 0 #9a5a05}
+#genBtn:active{transform:translateY(3px)}
+.toolrow{display:flex;gap:6px}
+.undo-ico{width:22px;height:22px;flex:none;color:#ffd36e}
+.toolrow .btn{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;padding:8px 4px;border-radius:12px;white-space:nowrap}
+.msg{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:20;pointer-events:none;font-weight:900;font-size:20px;padding:8px 16px;border-radius:14px;
+  background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.25);white-space:nowrap;animation:floatup 1.1s ease-out forwards}
+@keyframes floatup{0%{opacity:0;transform:translate(-50%,-30%)}15%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%)}}
+
+/* ---------- overlays ---------- */
+.overlay{position:fixed;inset:0;z-index:40;display:none;place-items:center;padding:18px;background:rgba(6,3,14,.78);backdrop-filter:blur(4px)}
+.overlay.on{display:grid}
+.panel{width:min(380px,100%);max-height:100%;overflow:auto;border-radius:24px;padding:22px 20px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;
+  background:linear-gradient(180deg,#2a1a52,#170e30);border:1.5px solid rgba(255,200,87,.45);box-shadow:0 20px 50px rgba(0,0,0,.6);word-break:keep-all}
+.panel h2{margin:0;font-size:28px;font-weight:900;background:linear-gradient(180deg,#fff,#ffd36e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.panel .sub{color:#cfc4ee;font-size:14px;margin:0}
+.res{display:flex;gap:12px;width:100%}
+.res div{flex:1;padding:10px;border-radius:14px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column}
+.res span{font-size:12px;color:#b9addd}.res b{font-size:26px;font-weight:900}.res b.gold{color:var(--gold)}
+.panel .btn{width:100%}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:#ffd36e;color:#2b1500}
+.newrec{color:var(--gold);font-weight:900;font-size:16px}
+.goal{color:#7fffd4;font-weight:800;font-size:14px}
+.vol-row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.vol-tg{width:48px;height:48px;flex:none;border-radius:14px;font-size:24px;background:linear-gradient(180deg,#ffe8f2,#fbd0e3);display:grid;place-items:center;padding:0}
+.vol-tg.off{background:rgba(255,255,255,.08);filter:grayscale(1);opacity:.5}
+.vol-main{flex:1;display:flex;flex-direction:column;gap:6px;text-align:left}
+.vol-top{display:flex;justify-content:space-between;font-size:15px}.vol-top span{color:var(--gold);font-weight:900}
+.vol-row.off .vol-top span{color:#8f86ad}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:linear-gradient(90deg,#ff9ccd var(--p,70%),rgba(255,255,255,.15) var(--p,70%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:linear-gradient(90deg,#ff9ccd var(--p,70%),rgba(255,255,255,.15) var(--p,70%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:#fff;border:3px solid #ff7bc0;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #ff7bc0}
+.fx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.venue-bg{position:absolute;inset:0;z-index:0;opacity:0;transition:opacity 1.2s;pointer-events:none}
+.venue-bg.on{opacity:1}
+.vb0{background:radial-gradient(120% 60% at 50% -10%,#3a2a4e 0%,#1d1626 50%,#0e0a14 100%)}
+.vb1{background:radial-gradient(120% 60% at 50% -10%,#5a1a6e 0%,#24103f 45%,#0b0716 100%)}
+.vb2{background:radial-gradient(120% 60% at 50% -10%,#1f3a8a 0%,#14215a 40%,#070b22 100%)}
+.vb3{background:radial-gradient(4px 4px at 18% 22%,#fff8 50%,transparent),radial-gradient(3px 3px at 72% 14%,#fff9 50%,transparent),radial-gradient(3px 3px at 40% 8%,#fff7 50%,transparent),radial-gradient(4px 4px at 88% 30%,#ffe6a8 50%,transparent),radial-gradient(130% 70% at 50% -10%,#8a3a9e 0%,#3a1c6e 40%,#120a26 100%)}
+.beam{transition:opacity 1.2s}
+.beam.c{left:50%;margin-left:-80px;background:linear-gradient(180deg,rgba(255,226,122,.9),rgba(255,226,122,0));clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);opacity:0}
+#app.v0 .beam{opacity:.06}#app.v1 .beam.l,#app.v1 .beam.r{opacity:.3}
+#app.v2 .beam.l,#app.v2 .beam.r{opacity:.38}#app.v2 .beam.c{opacity:.18}
+#app.v3 .beam.l,#app.v3 .beam.r{opacity:.5;animation:sway 4s ease-in-out infinite alternate}#app.v3 .beam.c{opacity:.3}
+#app.v3 .beam.r{animation-delay:-2s}
+@keyframes sway{from{transform:rotate(26deg)}to{transform:rotate(8deg)}}
+#app.v3 .beam.r{animation-name:swayr}@keyframes swayr{from{transform:rotate(-26deg)}to{transform:rotate(-8deg)}}
+.journey{display:flex;align-items:center;gap:8px;padding:0 4px}
+.vname{flex:none;font-size:12px;font-weight:900;color:#ffe6a8;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,230,168,.35);white-space:nowrap}
+.jdots{flex:1;display:flex;gap:3px}
+.jdots i{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.1);transition:background .4s,box-shadow .4s}
+.jdots i.on{box-shadow:0 0 6px rgba(255,255,255,.35)}
+.jdots i.now{animation:pulse2 1.2s infinite}@keyframes pulse2{50%{transform:scaleY(1.6)}}
+.venue-banner{position:fixed;left:50%;top:30%;z-index:45;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;text-align:center;
+  padding:14px 30px;border-radius:22px;background:linear-gradient(180deg,rgba(42,26,82,.95),rgba(23,14,48,.95));border:2px solid #ffd36e;box-shadow:0 0 40px rgba(255,200,87,.5);display:flex;flex-direction:column;gap:2px}
+.venue-banner small{font-size:13px;color:#ffd6ea;font-weight:800}
+.venue-banner b{font-size:30px;font-weight:900;background:linear-gradient(180deg,#fff,#ffd36e);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.venue-banner.show{animation:banner 2.2s ease-out forwards}
+@keyframes banner{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+.confetti{position:fixed;top:-20px;z-index:46;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
+@media (prefers-reduced-motion:reduce){#app.v3 .beam{animation:none}.confetti{display:none}}
+.cell.locked{background:repeating-linear-gradient(45deg,#3b2c5c 0 7px,#33264f 7px 14px);border:1.5px solid rgba(255,214,234,.35);display:grid;place-items:center;color:#ffd6ea}
+.cell.locked svg{width:46%;height:46%;opacity:.9}
+.cell.unlock{animation:unlock .45s ease-out}
+@keyframes unlock{0%{box-shadow:0 0 0 0 rgba(255,214,234,.9)}100%{box-shadow:0 0 0 14px rgba(255,214,234,0)}}
+.order.done{opacity:.55;border-color:#7fffd4}.order.done .otext span{color:#7fffd4;font-weight:800}
+@media (max-width:359px){.orders .label{display:none}.orders{gap:6px}.order{gap:6px;padding:6px}.order .oicon{width:36px;height:36px;border-radius:9px}.order .otext span{font-size:10.5px}}
+.order .oicon{position:relative}
+.olv{position:absolute;top:-5px;left:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#fff;color:#2b1a4a;font-style:normal;font-size:11px;font-weight:900;line-height:17px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+#board.compact .item .nm{display:none}
+#board.compact .item .lv{font-size:8px;line-height:11px;padding:0 3px;top:1px;left:1px}
+@media (max-height:700px){
+  #play{padding-top:calc(20px + env(safe-area-inset-top));gap:6px}
+  .icon-btn{width:38px;height:38px}.score-box b{font-size:19px}
+  .order{min-height:52px;padding:4px 8px}.order .oicon{width:38px;height:38px}
+  #genBtn{height:52px;font-size:18px}.gen-note{width:24px;height:24px}
+  .toolrow .btn{padding:6px 4px}
+}
+.orders.three{gap:5px}.orders.three .label{display:none}
+.orders.three .order{gap:5px;padding:5px 6px;min-height:54px}
+.orders.three .order .oicon{width:34px;height:34px;border-radius:9px}
+.orders.three .order .otext b{font-size:13px}.orders.three .order .otext span{font-size:11px}
+.stars{display:flex;gap:8px;font-size:40px;line-height:1}
+.stars i{font-style:normal;color:rgba(255,255,255,.18)}.stars i.on{color:#ffd36e;text-shadow:0 0 16px rgba(255,200,87,.7);animation:pop .4s ease-out both}
+.stars i.on:nth-child(2){animation-delay:.15s}.stars i.on:nth-child(3){animation-delay:.3s}
+.bonus-on{color:var(--gold);font-weight:800;font-size:13px}
+
+/* test ad */
+#adOverlay{z-index:60;background:rgba(0,0,0,.9)}
+.adbox{width:min(400px,100%);border-radius:20px;overflow:hidden;background:#15101f;border:2px solid #ffd36e;display:flex;flex-direction:column;color:#fff}
+.adhead{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#241a36;font-size:13px}
+.adhead .tag{padding:2px 8px;border-radius:6px;background:#ffd36e;color:#2b1500;font-weight:900}
+.adbody{aspect-ratio:16/10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  background:repeating-linear-gradient(45deg,#3a2a66 0 18px,#32235a 18px 36px);text-align:center;padding:12px}
+.adbody b{font-size:30px;font-weight:900}
+.adbody span{font-size:13px;color:#d8cff5}
+.adfoot{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
+.adfoot .btn{font-size:14px;padding:8px 14px}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:70;background:rgba(0,0,0,.82);border:1px solid rgba(255,255,255,.25);padding:9px 14px;border-radius:12px;font-size:14px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="fx"><div class="venue-bg vb0 on"></div><div class="venue-bg vb1"></div><div class="venue-bg vb2"></div><div class="venue-bg vb3"></div>
+  <div class="beam l"></div><div class="beam r"></div><div class="beam c"></div></div>
+  <div class="preview-tag" id="adModeTag" style="display:none">광고 테스트 모드</div>
+
+  <!-- START -->
+  <section id="start" class="screen">
+    <div class="logo-sub">MERGE STAGE</div>
+    <h1 class="title">머지 스테이지</h1>
+    <div class="logo-row">
+      <div class="tile" data-lv="1"></div>
+      <div class="tile" data-lv="3"></div>
+      <div class="tile" data-lv="11"></div>
+    </div>
+    <p class="tagline">같은 음악 물건 두 개를 끌어다 합치고<br>무대 위의 가장 큰 공연까지 키워 보세요.</p>
+    <div class="stat-card">
+      <div><span>최고 점수</span><b id="startBest">0</b></div>
+      <div><span>최고 단계</span><b id="startMaxLv">-</b></div>
+      <div><span>깬 스테이지</span><b id="startStages">0</b></div>
+    </div>
+    <div class="start-btns">
+      <button class="btn primary" id="stageBtn">스테이지 1 도전</button>
+      <button class="btn" id="startBtn">자유 모드</button>
+      <button class="btn" id="continueBtn" style="display:none">이어서 하기</button>
+      <div class="bonus-on" id="bonusOn" style="display:none">⭐ 다음 판 보너스: 시작 물건 한 단계 높게</div>
+      <div class="row">
+        <button class="btn small" id="soundBtn"><svg class="tb-ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg> 소리 설정</button>
+      </div>
+    </div>
+    <div class="chain" id="chain"></div>
+  </section>
+
+  <!-- PLAY -->
+  <section id="play" class="screen">
+    <div class="topbar">
+      <button class="icon-btn pastel home" id="homeBtn" title="시작 화면" aria-label="시작 화면"><svg class="tb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></button>
+      <div class="score-box"><span>점수</span><b id="scoreVal">0</b></div>
+      <div class="score-box best"><span id="bestLbl">최고 점수</span><b id="bestVal">0</b></div>
+      <button class="icon-btn pastel snd" id="soundBtn2" title="소리 설정" aria-label="소리 설정"><svg class="tb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button>
+    </div>
+    <div class="orders" id="orders"><div class="label" id="ordersLbl">주문</div></div>
+    <div class="journey"><span class="vname" id="venueName">연습실</span><div class="jdots" id="jdots"></div></div>
+    <div class="board-wrap"><div id="board"></div></div>
+    <div class="bottom">
+      <div class="genrow">
+        <div class="energy" id="energyBox"><span id="energyLbl">⚡ 에너지</span><b id="energyVal">0</b></div>
+        <button id="genBtn"><span id="genLabel"></span><small id="genSub">눌러서 새 물건 받기 · 에너지 1 사용</small></button>
+      </div>
+      <div class="toolrow">
+        <button class="btn" id="undoBtn">↩ 되돌리기</button>
+        <button class="btn" id="itemAdBtn">📺 빈칸 비우기</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- END -->
+<div class="overlay" id="stageOverlay">
+  <div class="panel">
+    <h2 id="stTitle">스테이지 클리어!</h2>
+    <div class="stars" id="stStars"></div>
+    <p class="sub" id="stText"></p>
+    <button class="btn pink" id="stAdBtn">📺 광고 보고 5회 더 하기</button>
+    <button class="btn primary" id="stNextBtn" style="font-size:19px;padding:12px 20px">다음 스테이지</button>
+    <button class="btn" id="stRetryBtn">다시 하기</button>
+    <button class="btn small" id="stHomeBtn">시작 화면으로</button>
+  </div>
+</div>
+
+<div class="overlay" id="endOverlay">
+  <div class="panel">
+    <h2>무대 종료</h2>
+    <p class="sub" id="endReason">빈칸이 없고 더 합칠 수 없어요.</p>
+    <div class="newrec" id="newRec" style="display:none">🎉 최고 점수 갱신!</div>
+    <div class="res">
+      <div><span>이번 점수</span><b id="endScore">0</b></div>
+      <div><span>최고 점수</span><b class="gold" id="endBest">0</b></div>
+    </div>
+    <div class="goal" id="endGoal"></div>
+    <button class="btn pink" id="continueAdBtn">📺 광고 보고 이어하기</button>
+    <button class="btn primary" id="againBtn" style="font-size:19px;padding:12px 20px">다시 하기</button>
+    <button class="btn" id="bonusAdBtn">📺 광고 보고 다음 판 보너스</button>
+    <p class="sub" style="font-size:12px;margin-top:-6px">보너스: 다음 판 시작 물건이 한 단계 높아져요</p>
+    <button class="btn small" id="endHomeBtn">시작 화면으로</button>
+  </div>
+</div>
+
+<!-- confirm reward ad -->
+<!-- sound settings -->
+<div class="venue-banner" id="venueBanner"><small id="vbSmall">무대가 커졌어요!</small><b id="vbBig">클럽</b></div>
+<div class="overlay" id="soundOverlay">
+  <div class="panel">
+    <h2 style="font-size:24px">소리 설정</h2>
+    <div class="vol-row">
+      <button class="vol-tg" id="musicTg" aria-label="배경음악 켜기/끄기">🎵</button>
+      <div class="vol-main"><div class="vol-top"><b>배경음악</b><span id="musicVal">70</span></div>
+        <input type="range" id="musicVol" min="0" max="100" step="5" aria-label="배경음악 음량"></div>
+    </div>
+    <div class="vol-row">
+      <button class="vol-tg" id="sfxTg" aria-label="효과음 켜기/끄기">🔊</button>
+      <div class="vol-main"><div class="vol-top"><b>효과음</b><span id="sfxVal">80</span></div>
+        <input type="range" id="sfxVol" min="0" max="100" step="5" aria-label="효과음 음량"></div>
+    </div>
+    <p class="sub" style="font-size:12px">왼쪽 아이콘을 누르면 켜고 끌 수 있어요.</p>
+    <button class="btn primary" id="soundClose" style="font-size:18px;padding:11px 20px">닫기</button>
+  </div>
+</div>
+
+<div class="overlay" id="confirmOverlay">
+  <div class="panel">
+    <h2 id="cfTitle" style="font-size:22px">광고 보기</h2>
+    <p class="sub" id="cfText"></p>
+    <span class="badge">테스트 광고</span>
+    <button class="btn pink" id="cfOk">광고 보기</button>
+    <button class="btn small" id="cfCancel">취소</button>
+  </div>
+</div>
+
+<!-- test ad -->
+<div class="overlay" id="adOverlay">
+  <div class="adbox">
+    <div class="adhead"><span class="tag">테스트 광고</span><span id="adKind"></span><span id="adTimer"></span></div>
+    <div class="adbody"><b>테스트 광고</b><span>실제 광고가 아닌 테스트용 화면이에요.<br>네트워크 광고 요청은 하지 않아요.</span></div>
+    <div class="adfoot"><span id="adReward"></span><button class="btn" id="adClose" disabled>잠시만요…</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+/* ===================== 설정 ===================== */
+const COLS = 6, ROWS = 7, N = COLS * ROWS;
+const START_ENERGY = 30;
+const ENERGY_AD_AMOUNT = 15;
+const CONTINUE_REMOVE = 4;          // 이어하기 때 치우는 낮은 단계 물건 수
+const INTERSTITIAL_GAP_MS = 90 * 1000; // 전면 광고 최소 간격
+const AD_TEST_SECONDS = 3;
+const HINT_IDLE_MS = 7000;           // 가만히 있으면 합칠 수 있는 짝을 살짝 흔들어 알려 줌
+const KEY = { stage:'mergeStage.stageProg', best:'mergeStage.best', save:'mergeStage.save', sound:'mergeStage.sound', music:'mergeStage.music', musicVol:'mergeStage.musicVol', sfxVol:'mergeStage.sfxVol', maxlv:'mergeStage.maxlv', lastInter:'mergeStage.lastInter', bonus:'mergeStage.bonusNext', concerts:'mergeStage.concerts' };
+
+/* ===================== 광고 설정 =====================
+ * mode: 'test' → 게임 안의 테스트 광고 화면만 보여 주고 네트워크 요청을 하지 않음 (지금 기본값)
+ *       'h5'   → Google H5 게임 광고(adBreak)를 씀. adClient에 게시자 ID를 넣어야 함.
+ * h5Test: true면 adsbygoogle에 data-adbreak-test="on"을 붙여 Google 테스트 광고로 요청함.
+ * 나중에 광고 제거 유료 옵션을 붙일 때는 noAds를 true로 바꾸면 전면 광고가 꺼짐(보상형은 계속 선택 가능).
+ *
+ * 안드로이드 앱(Capacitor)으로 열리면 mode와 상관없이 AdMob을 씀.
+ *   admobTest: true → Google 공식 테스트 광고 단위로 요청 (출시 전 확인용, 수익 없음)
+ *   false로 바꾸고 admobRewarded / admobInterstitial에 내 AdMob 광고 단위 ID를 넣으면 실제 광고.
+ */
+const ADS = { mode: 'test', adClient: 'ca-pub-0000000000000000', h5Test: true, noAds: false,
+  admobTest: true, admobRewarded: 'ca-app-pub-3940256099942544/5224354917', admobInterstitial: 'ca-app-pub-3940256099942544/1033173712' };
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+let AdMob = null;
+
+// 아이콘: 같은 굵기의 선 아이콘(SVG), 배경은 단계마다 다른 파스텔 색
+const ICONS = {
+  note:'<circle cx="8.5" cy="17.5" r="3" fill="currentColor"/><path d="M11.5 17.5V4c1.5 2.2 4.5 2.6 6 5.5"/>',
+  sheet:'<rect x="4.5" y="3" width="15" height="18" rx="2.5"/><path d="M8 8h8M8 11.5h8M8 15h3.5"/><circle cx="14.2" cy="16.3" r="1.6" fill="currentColor"/><path d="M15.8 16.3V12"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3.5M9 20.5h6"/>',
+  headphones:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.8" fill="currentColor" fill-opacity=".18"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.8" fill="currentColor" fill-opacity=".18"/>',
+  guitar:'<path d="M13.5 10.5 20 4M18.5 2.5l3 3"/><path d="M11 9.3c-1.6-1.3-4.3-.9-5.5 1.1-.8 1.3-.5 2.4-1.4 3.4-1.5 1.7-.7 4.4 1.4 5.6 2 1.1 4.3.6 5.3-1 .9-1.3 2-1 3.2-2.1 1.9-1.9 1.5-4.9-.4-6.3z" fill="currentColor" fill-opacity=".18"/><circle cx="9.3" cy="14.7" r="1.4"/>',
+  keyboard:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M7.25 12.5V18M12 12.5V18M16.75 12.5V18"/><rect x="6" y="6" width="2.5" height="6.5" rx=".6" fill="currentColor"/><rect x="10.75" y="6" width="2.5" height="6.5" rx=".6" fill="currentColor"/><rect x="15.5" y="6" width="2.5" height="6.5" rx=".6" fill="currentColor"/>',
+  drum:'<ellipse cx="12" cy="10" rx="8" ry="3" fill="currentColor" fill-opacity=".18"/><path d="M4 10v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7M8 12.8v7M16 12.8v7M7 2.5l3.5 5M17 2.5l-3.5 5"/>',
+  speaker:'<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><circle cx="12" cy="14.5" r="4"/><circle cx="12" cy="14.5" r="1.2" fill="currentColor"/><circle cx="12" cy="6.8" r="1.6"/>',
+  light:'<path d="M8.5 3h7v5.5a3.5 3.5 0 0 1-7 0z" fill="currentColor" fill-opacity=".18"/><path d="M12 12v1.5M9.5 15 6 21M12 15.5V21M14.5 15 18 21"/>',
+  stage:'<path d="M3 3.5h18M4 3.5v17M20 3.5v17M2.5 20.5h19"/><path d="M4 3.5c0 6 2.5 8.5 6 8.5M20 3.5c0 6-2.5 8.5-6 8.5" fill="currentColor" fill-opacity=".18"/><path d="M9 17h6"/>',
+  concert:'<path d="M12 2.8l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z" fill="currentColor" fill-opacity=".22"/><path d="M3 3l1.5 1.5M21 3l-1.5 1.5M3 21l1.5-1.5M21 21l-1.5-1.5"/>',
+};
+function svgIcon(k){ return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[k] + '</svg>'; }
+const LEVELS = [
+  null,
+  { name:'음표',   ic:'note',       c1:'#e6f6ff', c2:'#cbeafc', fg:'#2f7fb8' },
+  { name:'악보',   ic:'sheet',      c1:'#e3f8ee', c2:'#c7eedb', fg:'#2a8a63' },
+  { name:'마이크', ic:'mic',        c1:'#efe8ff', c2:'#ddd0fb', fg:'#6c4fc4' },
+  { name:'헤드폰', ic:'headphones', c1:'#ffe8f2', c2:'#fbd0e3', fg:'#c2487f' },
+  { name:'기타',   ic:'guitar',     c1:'#ffeedd', c2:'#fcdcbd', fg:'#c56a26' },
+  { name:'키보드', ic:'keyboard',   c1:'#f3f4f8', c2:'#dfe2ea', fg:'#4f566a' },
+  { name:'드럼',   ic:'drum',       c1:'#ffe6e4', c2:'#fbcdc9', fg:'#c2413c' },
+  { name:'스피커', ic:'speaker',    c1:'#e6ebff', c2:'#cfd7fc', fg:'#4152bd' },
+  { name:'조명',   ic:'light',      c1:'#fff8d6', c2:'#fcedaa', fg:'#a87f00' },
+  { name:'무대',   ic:'stage',      c1:'#f6ecdf', c2:'#ead6bd', fg:'#8a5c2e' },
+  { name:'콘서트', ic:'concert',    c1:'#ffe6f3', c2:'#fff0c4', fg:'#d63d86' },
+];
+LEVELS.forEach(L => { if (L) L.em = svgIcon(L.ic); });
+const MAXLV = 11;
+const UNDO_SVG = '<svg class="undo-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+// 무대: 이번 판에 키운 최고 단계에 따라 배경·조명·배경음악이 커짐
+const VENUES = [
+  { name:'연습실',   from:1 },
+  { name:'클럽',     from:4 },
+  { name:'공연장',   from:7 },
+  { name:'스타디움', from:10 },
+];
+/* ===================== 스테이지 도전 =====================
+ * 목표 물건을 정해진 횟수(생성기 누르기) 안에 넘기면 클리어.
+ * 잠긴 상자 칸은 바로 옆(위·아래·왼쪽·오른쪽)에서 합치기를 하면 열림.
+ * 같은 번호의 스테이지는 언제나 같은 판으로 시작함.
+ */
+const STAGE_AD_TAPS = 5;
+const STAGE_UNDO = 3;
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function stageDef(n){
+  const r = rng(n * 7919 + 13), ri = (a, b) => a + Math.floor(r() * (b - a + 1));
+  const top = Math.min(7, 3 + Math.floor((n - 1) / 2));
+  const goalCount = n < 3 ? 1 : n < 8 ? 2 : 3;
+  const goals = [];
+  for (let g = 0; g < goalCount; g++) {
+    let lv = g === 0 ? top : ri(Math.max(2, top - 2), top - 1);
+    const same = goals.find(x => x.lv === lv);
+    if (same) { same.n++; continue; }
+    goals.push({ lv, n: lv <= 3 ? 2 : 1 });
+  }
+  goals.sort((a, b) => b.lv - a.lv);
+  const start = [];
+  for (let i = 0, c = 3 + Math.min(5, Math.floor(n / 3)); i < c; i++) start.push(ri(1, Math.min(4, top - 1)));
+  const locks = Math.min(12, Math.floor((n - 1) / 2) * 2);
+  const need = goals.reduce((a, g) => a + g.n * 2 ** (g.lv - 1), 0) - start.reduce((a, l) => a + 2 ** (l - 1), 0) * 0.85;
+  const slack = Math.max(1.05, 1.3 - n * 0.025);
+  const taps = Math.max(6, Math.ceil(Math.max(0, need) * slack) + 2);
+  const pos = [...Array(N).keys()];
+  for (let i = pos.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pos[i], pos[j]] = [pos[j], pos[i]]; }
+  const minTaps = Math.max(0, goals.reduce((a, g) => a + g.n * 2 ** (g.lv - 1), 0) - start.reduce((a, l) => a + 2 ** (l - 1), 0));
+  return { goals, start, locks, taps, pos, spare: Math.max(1, taps - minTaps) };
+}
+function stageProg(){ return store.get(KEY.stage, { unlocked: 1, stars: {} }); }
+function newStage(n){
+  const d = stageDef(n), board = new Array(N).fill(0);
+  d.start.forEach((lv, k) => board[d.pos[k]] = lv);
+  for (let k = 0; k < d.locks; k++) board[d.pos[d.start.length + k]] = -1;
+  S = { mode: 'stage', stage: n, board, energy: d.taps, tapsMax: d.taps, spare: d.spare, score: 0,
+        orders: d.goals.map(g => ({ lv: g.lv, n: g.n, got: 0, bonus: g.lv * g.lv * 10 })),
+        undoLeft: STAGE_UNDO, continued: false, goalDone: false, over: false, maxLv: Math.max(1, ...d.start), moves: 0 };
+  undoStack = [];
+}
+const isStage = () => S && S.mode === 'stage';
+const LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor"/></svg>';
+function breakLocks(at){
+  const r = Math.floor(at / COLS), c = at % COLS, opened = [];
+  [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(([y, x]) => {
+    if (y < 0 || y >= ROWS || x < 0 || x >= COLS) return;
+    const i = y * COLS + x; if (S.board[i] === -1) { S.board[i] = 0; opened.push(i); }
+  });
+  return opened;
+}
+function deliverable(){ return S.orders.some(o => o.got < o.n && S.board.includes(o.lv)); }
+function allGoalsDone(){ return S.orders.every(o => o.got >= o.n); }
+const venueOf = lv => { let v = 0; VENUES.forEach((x, i) => { if (lv >= x.from) v = i; }); return v; };
+const GEN_LABEL = '<span class="gen-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8.5" cy="17.5" r="3" fill="currentColor"/><path d="M11.5 17.5V4c1.5 2.2 4.5 2.6 6 5.5"/></svg></span>생성기';
+
+/* ===================== 저장 ===================== */
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} },
+};
+
+/* ===================== 상태 ===================== */
+let S = null;          // 현재 판
+let undoStack = [];
+let best = store.get(KEY.best, 0);
+let maxLvEver = store.get(KEY.maxlv, 0);
+let soundOn = store.get(KEY.sound, true);
+
+function newGame(){
+  const board = new Array(N).fill(0);
+  // 시작 물건 몇 개
+  const bonus = store.get(KEY.bonus, false) ? 1 : 0;
+  store.set(KEY.bonus, false);
+  const spots = shuffle([...Array(N).keys()]).slice(0, 6);
+  spots.forEach((i, k) => board[i] = (k < 4 ? 1 : 2) + bonus);
+  S = { mode: 'free', board, energy: START_ENERGY, score: 0, orders: [], nextOrderId: 1, continued: false, goalDone: false, over: false, maxLv: 2 + bonus, moves: 0, bonusStart: !!bonus, bonusAdUsed: false };
+  for (let i = 0; i < 2; i++) S.orders.push(makeOrder());
+  undoStack = [];
+}
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function makeOrder(){
+  // 주문 단계: 3~6, 진행할수록 조금 높아짐
+  const hi = Math.min(7, 4 + Math.floor((S ? S.score : 0) / 400));
+  const other = S && S.orders ? S.orders.map(o => o && o.lv) : [];
+  let lv = 3 + Math.floor(Math.random() * (hi - 2));
+  for (let t = 0; t < 6 && other.includes(lv); t++) lv = 3 + Math.floor(Math.random() * (hi - 2));
+  const id = S ? S.nextOrderId++ : 1;
+  return { id, lv, bonus: lv * lv * 8, energy: 3 + lv };
+}
+function snapshot(){ undoStack.push(JSON.stringify(S)); if (undoStack.length > 10) undoStack.shift(); }
+
+/* ===================== DOM ===================== */
+const $ = id => document.getElementById(id);
+const boardEl = $('board'), ordersEl = $('orders');
+const cells = [];
+for (let i = 0; i < N; i++) { const c = document.createElement('div'); c.className = 'cell'; c.dataset.i = i; boardEl.appendChild(c); cells.push(c); }
+
+function levelStyle(lv){ const L = LEVELS[lv]; return 'background:linear-gradient(180deg,' + L.c1 + ',' + L.c2 + ');color:' + L.fg; }
+function iconScale(lv){ return boardEl.classList.contains('compact') ? 0.56 + (lv - 1) * 0.02 : 0.40 + (lv - 1) * 0.028; } // 단계가 높을수록 크게
+
+function renderItem(cell, lv, cls){
+  const it = document.createElement('div');
+  it.className = 'item' + (cls ? ' ' + cls : '');
+  it.style.cssText = levelStyle(lv);
+  const size = cell.clientWidth || 50;
+  const em = document.createElement('span'); em.className = 'em'; em.innerHTML = LEVELS[lv].em;
+  em.style.fontSize = Math.round(size * iconScale(lv)) + 'px';
+  const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = LEVELS[lv].name;
+  nm.style.fontSize = Math.max(9, Math.round(size * 0.2)) + 'px';
+  const lvb = document.createElement('span'); lvb.className = 'lv'; lvb.textContent = lv;
+  it.append(em, nm, lvb);
+  cell.appendChild(it);
+  return it;
+}
+
+let lastMergeIdx = -1, lastSpawnIdx = -1;
+let curVenue = -1;
+function applyVenue(){
+  const v = S ? venueOf(S.maxLv) : 0;
+  if (v !== curVenue) {
+    curVenue = v;
+    const app = $('app'); app.classList.remove('v0','v1','v2','v3'); app.classList.add('v' + v);
+    document.querySelectorAll('.venue-bg').forEach((e, i) => e.classList.toggle('on', i === v));
+    BGM.layer = v;
+  }
+  $('venueName').textContent = '무대 · ' + VENUES[v].name;
+  const jd = $('jdots');
+  if (!jd.children.length) for (let l = 1; l <= MAXLV; l++) jd.appendChild(document.createElement('i'));
+  [...jd.children].forEach((d, k) => {
+    const l = k + 1, on = S && l <= S.maxLv;
+    d.className = on ? 'on' + (l === S.maxLv ? ' now' : '') : '';
+    d.style.background = on ? 'linear-gradient(90deg,' + LEVELS[l].c2 + ',' + LEVELS[l].fg + ')' : '';
+  });
+}
+function showBanner(small, big){
+  const b = $('venueBanner'); $('vbSmall').textContent = small; $('vbBig').textContent = big;
+  b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+}
+function venueUp(v){
+  showBanner('무대가 커졌어요!', VENUES[v].name);
+  sfx('venue');
+}
+function confetti(n){
+  const cols = ['#ffd36e','#ff9ccd','#8fe3ff','#c7eedb','#ddd0fb','#fff'];
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('div'); c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw'; c.style.background = cols[i % cols.length];
+    c.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px'); c.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg');
+    c.style.animationDuration = (1.8 + Math.random() * 1.6) + 's'; c.style.animationDelay = (Math.random() * .5) + 's';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 4200);
+  }
+}
+function celebrate(){
+  showBanner('목표 달성!', '콘서트 완성');
+  confetti(70); sfx('fanfare');
+}
+function render(){
+  const size = cells[0].clientWidth;
+  boardEl.style.width = '';
+  for (let i = 0; i < N; i++) {
+    const c = cells[i]; c.innerHTML = ''; c.classList.remove('target');
+    const lv = S.board[i];
+    c.classList.toggle('locked', lv < 0);
+    if (lv < 0) c.innerHTML = LOCK_SVG;
+    if (lv > 0) {
+      const cls = i === lastMergeIdx ? 'merged' : '';
+      renderItem(c, lv, cls);
+    }
+  }
+  lastMergeIdx = -1;
+  $('scoreVal').textContent = S.score.toLocaleString();
+  const st = isStage();
+  $('bestLbl').textContent = st ? '스테이지' : '최고 점수';
+  $('bestVal').textContent = st ? S.stage : best.toLocaleString();
+  $('energyLbl').textContent = st ? '남은 횟수' : '⚡ 에너지';
+  $('energyVal').textContent = S.energy;
+  $('ordersLbl').textContent = st ? '목표' : '주문';
+  ordersEl.classList.toggle('three', st && S.orders.length >= 3);
+  $('energyBox').classList.toggle('low', S.energy <= 0);
+  const gen = $('genBtn');
+  if (st && S.energy <= 0) { gen.classList.toggle('need', !S.continued); $('genLabel').textContent = S.continued ? '횟수를 다 썼어요' : '📺 광고 보고 ' + STAGE_AD_TAPS + '회 더 받기'; $('genSub').textContent = S.continued ? '합치기와 넘기기는 계속할 수 있어요' : '테스트 광고 · 한 스테이지에 한 번'; }
+  else if (st) { gen.classList.remove('need'); $('genLabel').innerHTML = GEN_LABEL; $('genSub').textContent = '눌러서 새 물건 받기 · 1회 사용'; }
+  else if (S.energy <= 0) { gen.classList.add('need'); $('genLabel').textContent = '📺 광고 보고 에너지 받기'; $('genSub').textContent = '테스트 광고 · 에너지 +' + ENERGY_AD_AMOUNT; }
+  else { gen.classList.remove('need'); $('genLabel').innerHTML = GEN_LABEL; $('genSub').textContent = '눌러서 새 물건 받기 · 에너지 1 사용'; }
+  $('undoBtn').disabled = undoStack.length === 0 || (st && S.undoLeft <= 0);
+  $('undoBtn').innerHTML = UNDO_SVG + (st ? '되돌리기 ' + S.undoLeft + '번' : '되돌리기');
+  renderOrders();
+  applyVenue();
+  $('app').scrollLeft = 0; document.documentElement.scrollLeft = 0;
+  layoutBoard();
+  scheduleHint();
+}
+/* 힌트: 잠시 멈춰 있으면 합칠 수 있는 짝 하나를 흔들어 보여 줌 */
+let hintTimer = 0;
+function stopHint(){ clearTimeout(hintTimer); cells.forEach(c => c.firstChild && c.firstChild.classList.remove('hint')); }
+function scheduleHint(){
+  stopHint();
+  if (!S || S.over) return;
+  hintTimer = setTimeout(() => {
+    if (!S || S.over || drag || adBusy || !$('play').classList.contains('on')) return;
+    const seen = {};
+    for (let i = 0; i < N; i++) {
+      const v = S.board[i]; if (v <= 0 || v >= MAXLV) continue;
+      if (seen[v] != null) { [seen[v], i].forEach(k => cells[k].firstChild && cells[k].firstChild.classList.add('hint')); return; }
+      seen[v] = i;
+    }
+  }, HINT_IDLE_MS);
+}
+function layoutBoard(){
+  const wrap = boardEl.parentElement;
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  const gap = 5, pad = 7;
+  const cw = (w - pad * 2 - gap * (COLS - 1)) / COLS;
+  const ch = (h - pad * 2 - gap * (ROWS - 1)) / ROWS;
+  const cell = Math.max(20, Math.floor(Math.min(cw, ch)));
+  boardEl.classList.toggle('compact', cell < 46); // 칸이 작은 폰: 이름 글자를 숨기고 그림을 크게
+  boardEl.style.width = (cell * COLS + gap * (COLS - 1) + pad * 2 + 4) + 'px';
+  boardEl.style.height = (cell * ROWS + gap * (ROWS - 1) + pad * 2 + 4) + 'px';
+  // 아이콘 크기 다시 맞춤
+  cells.forEach(c => { const em = c.querySelector('.em'); if (em) { const lv = +c.querySelector('.lv').textContent; em.style.fontSize = Math.round(c.clientWidth * iconScale(lv)) + 'px'; c.querySelector('.nm').style.fontSize = Math.max(9, Math.round(c.clientWidth * 0.2)) + 'px'; } });
+}
+function renderOrders(){
+  ordersEl.querySelectorAll('.order').forEach(e => e.remove());
+  S.orders.forEach((o, k) => {
+    const d = document.createElement('div');
+    d.className = 'order'; d.dataset.k = k;
+    const st = isStage(), done = st && o.got >= o.n;
+    const has = !done && S.board.includes(o.lv);
+    if (has) d.classList.add('ready');
+    if (done) d.classList.add('done');
+    d.innerHTML = '<div class="oicon" style="' + levelStyle(o.lv) + '">' + LEVELS[o.lv].em + '<i class="olv">' + o.lv + '</i></div>' +
+      '<div class="otext"><b>' + LEVELS[o.lv].name + '</b>' +
+      '<span>' + (st ? (done ? '✓ 완료' : o.got + ' / ' + o.n + (has ? ' · 👆 넘기기' : '')) : (has ? '👆 넘기기' : '+' + o.bonus + '점 · ⚡+' + o.energy)) + '</span></div>';
+    ordersEl.appendChild(d);
+  });
+}
+
+/* ===================== 규칙 ===================== */
+function empties(){ const r = []; for (let i = 0; i < N; i++) if (!S.board[i]) r.push(i); return r; }
+function canMergeAnywhere(){
+  const cnt = {};
+  for (const v of S.board) if (v > 0 && v < MAXLV) cnt[v] = (cnt[v] || 0) + 1;
+  return Object.values(cnt).some(n => n >= 2);
+}
+function isOver(){ return empties().length === 0 && !canMergeAnywhere(); }
+
+function addScore(n){
+  S.score += n;
+  if (S.score > best) { best = S.score; store.set(KEY.best, best); }
+}
+function noteLevel(lv){
+  const prevVenue = venueOf(S.maxLv);
+  if (lv > S.maxLv) {
+    S.maxLv = lv;
+    const nv = venueOf(lv);
+    if (nv > prevVenue) setTimeout(() => venueUp(nv), 350);
+    else if (lv < MAXLV) setTimeout(() => floatMsg('새 물건: ' + LEVELS[lv].name + '!'), 250);
+  }
+  if (lv > maxLvEver) { maxLvEver = lv; store.set(KEY.maxlv, maxLvEver); }
+  if (lv === MAXLV && !S.goalDone) { S.goalDone = true; store.set(KEY.concerts, store.get(KEY.concerts, 0) + 1); setTimeout(celebrate, 500); }
+}
+function save(){
+  if (!S) return;
+  store.set(KEY.save, { S, undoStack });
+}
+
+function spawn(){
+  if (S.over) return;
+  if (S.energy <= 0) {
+    if (isStage()) { if (!S.continued) askReward('taps'); else floatMsg('횟수를 다 썼어요. 합치기와 넘기기는 할 수 있어요'); return; }
+    askReward('energy'); return;
+  }
+  const e = empties();
+  if (!e.length) { floatMsg('빈칸이 없어요. 물건을 합쳐 보세요'); return; }
+  snapshot();
+  const i = e[Math.floor(Math.random() * e.length)];
+  S.board[i] = 1; S.energy--; S.moves++;
+  render();
+  cells[i].firstChild && cells[i].firstChild.classList.add('merged');
+  sfx('spawn');
+  save();
+  checkEnd();
+}
+function merge(from, to){
+  const a = S.board[from], b = S.board[to];
+  if (from === to || !a || a !== b || a >= MAXLV) return false;
+  snapshot();
+  S.board[from] = 0; S.board[to] = a + 1;
+  const lv = a + 1;
+  const opened = isStage() ? breakLocks(to) : [];
+  addScore(lv * lv * 2);
+  noteLevel(lv);
+  lastMergeIdx = to;
+  render(); sfx('merge', lv); save();
+  opened.forEach(i => { cells[i].classList.add('unlock'); setTimeout(() => cells[i].classList.remove('unlock'), 500); });
+  floatMsg(opened.length ? '상자가 열렸어요!' : LEVELS[lv].name + '! +' + (lv * lv * 2));
+  checkEnd();
+  return true;
+}
+function moveTo(from, to){
+  if (S.board[to] || from === to) return false;
+  snapshot();
+  S.board[to] = S.board[from]; S.board[from] = 0;
+  render(); save();
+  return true;
+}
+function deliver(k, fromIdx){
+  const o = S.orders[k]; if (!o) return false;
+  if (isStage()) {
+    if (o.got >= o.n) { floatMsg('이미 다 넘겼어요'); return false; }
+    let j = fromIdx;
+    if (j == null || S.board[j] !== o.lv) j = S.board.indexOf(o.lv);
+    if (j < 0) { floatMsg(LEVELS[o.lv].name + '을(를) 만들어 오세요'); return false; }
+    snapshot();
+    S.board[j] = 0; o.got++; addScore(o.bonus);
+    render(); sfx('order'); save();
+    floatMsg(o.got >= o.n ? '목표 완료! +' + o.bonus : LEVELS[o.lv].name + ' ' + o.got + ' / ' + o.n);
+    checkEnd();
+    return true;
+  }
+  let idx = fromIdx;
+  if (idx == null || S.board[idx] !== o.lv) idx = S.board.indexOf(o.lv);
+  if (idx < 0) { floatMsg('아직 ' + LEVELS[o.lv].name + '이(가) 없어요'); return false; }
+  snapshot();
+  S.board[idx] = 0;
+  addScore(o.bonus); S.energy += o.energy;
+  S.orders[k] = null; S.orders[k] = makeOrder();
+  render(); sfx('order'); save();
+  floatMsg('주문 완료! +' + o.bonus + '점 · 에너지 +' + o.energy);
+  return true;
+}
+function undo(){
+  if (!undoStack.length) return;
+  if (isStage() && S.undoLeft <= 0) return;
+  const left = isStage() ? S.undoLeft - 1 : null;
+  S = JSON.parse(undoStack.pop());
+  if (left != null) S.undoLeft = left;
+  render(); save(); sfx('click');
+}
+function checkEnd(){
+  if (S.over) return;
+  if (isStage()) {
+    if (allGoalsDone()) stageEnd(true);
+    else if (isOver() || (S.energy <= 0 && !canMergeAnywhere() && !deliverable())) stageEnd(false);
+    return;
+  }
+  if (isOver()) endRound();
+}
+
+/* ===================== 판 종료 ===================== */
+function endRound(fromResume){
+  S.over = true; S.maxLv = Math.max(S.maxLv, ...S.board.map(v => v || 0)); save(); stopHint();
+  const isNew = S.score >= best && S.score > 0;
+  $('endScore').textContent = S.score.toLocaleString();
+  $('endBest').textContent = best.toLocaleString();
+  $('newRec').style.display = isNew ? '' : 'none';
+  $('endGoal').textContent = S.goalDone ? '🎆 이번 판 목표(콘서트) 달성!' : '이번 판 최고 단계: ' + S.maxLv + '단계 ' + LEVELS[S.maxLv].name;
+  $('continueAdBtn').style.display = S.continued ? 'none' : '';
+  updateBonusBtn();
+  sfx('over');
+  show('endOverlay');
+  if (fromResume || ADS.noAds) return;
+  // 전면 광고: 결과 화면이 뜬 뒤, 최소 간격이 지났으면
+  const last = store.get(KEY.lastInter, 0);
+  if (Date.now() - last >= INTERSTITIAL_GAP_MS) {
+    setTimeout(() => {
+      if (!$('endOverlay').classList.contains('on') || adBusy) return;
+      store.set(KEY.lastInter, Date.now());
+      playAd('interstitial');
+    }, 1200);
+  }
+}
+
+function maybeInterstitial(overlayId){
+  if (ADS.noAds) return;
+  const last = store.get(KEY.lastInter, 0);
+  if (Date.now() - last < INTERSTITIAL_GAP_MS) return;
+  setTimeout(() => {
+    if (!$(overlayId).classList.contains('on') || adBusy) return;
+    store.set(KEY.lastInter, Date.now());
+    playAd('interstitial');
+  }, 1200);
+}
+function stageEnd(win, fromResume){
+  S.over = true; save(); stopHint();
+  const prog = stageProg();
+  let stars = 0;
+  if (win) {
+    // 별: 이론상 남길 수 있는 여유 횟수 중 얼마나 남겼는지
+    const ratio = S.energy / (S.spare || S.tapsMax);
+    stars = S.continued ? 1 : ratio >= 0.75 ? 3 : ratio >= 0.35 ? 2 : 1;
+    if (!fromResume) {
+      prog.stars[S.stage] = Math.max(prog.stars[S.stage] || 0, stars);
+      prog.unlocked = Math.max(prog.unlocked, S.stage + 1);
+      store.set(KEY.stage, prog);
+    } else stars = prog.stars[S.stage] || stars;
+  }
+  $('stTitle').textContent = win ? '스테이지 ' + S.stage + ' 클리어!' : '스테이지 ' + S.stage + ' 실패';
+  $('stStars').innerHTML = win ? [1,2,3].map(k => '<i class="' + (k <= stars ? 'on' : '') + '">★</i>').join('') : '';
+  $('stStars').style.display = win ? '' : 'none';
+  $('stText').textContent = win
+    ? '남은 횟수 ' + S.energy + '번 · 점수 ' + S.score.toLocaleString() + (stars < 3 ? ' · 횟수를 더 남기면 별이 늘어요' : '')
+    : (S.energy <= 0 ? '횟수를 다 썼어요.' : '빈칸이 없고 더 합칠 수 없어요.') + ' 남은 목표: ' + S.orders.filter(o => o.got < o.n).map(o => LEVELS[o.lv].name + ' ' + (o.n - o.got) + '개').join(', ');
+  $('stAdBtn').style.display = !win && !S.continued ? '' : 'none';
+  $('stAdBtn').textContent = S.energy <= 0 ? '📺 광고 보고 ' + STAGE_AD_TAPS + '회 더 하기' : '📺 광고 보고 이어하기';
+  $('stNextBtn').style.display = win ? '' : 'none';
+  $('stRetryBtn').className = win ? 'btn' : 'btn primary';
+  show('stageOverlay');
+  if (fromResume) return;
+  if (win) { sfx('fanfare'); confetti(50); } else sfx('over');
+  maybeInterstitial('stageOverlay');
+}
+function stageContinue(){
+  // 실패 뒤 이어하기: 횟수를 다 썼으면 +5회, 칸이 막혔으면 낮은 물건 치우기 (한 번만)
+  if (S.energy <= 0) S.energy += STAGE_AD_TAPS;
+  if (isOver()) {
+    const filled = [];
+    for (let i = 0; i < N; i++) if (S.board[i] > 0) filled.push(i);
+    filled.sort((x, y) => S.board[x] - S.board[y]);
+    filled.slice(0, CONTINUE_REMOVE).forEach(i => S.board[i] = 0);
+  }
+  S.continued = true; S.over = false; undoStack = [];
+  hide('stageOverlay'); render(); save();
+  floatMsg('이어하기! 한 번만 쓸 수 있어요');
+}
+function startStage(n){
+  if (adBusy) return;
+  store.del(KEY.save); newStage(n);
+  ['endOverlay','stageOverlay'].forEach(hide); showScreen('play'); render(); save(); sfx('click');
+  showBanner('스테이지 ' + n, '목표 ' + S.orders.reduce((a, o) => a + o.n, 0) + '개 · ' + S.tapsMax + '회');
+}
+function updateBonusBtn(){
+  const on = store.get(KEY.bonus, false);
+  const b = $('bonusAdBtn');
+  b.disabled = on;
+  b.textContent = on ? '⭐ 다음 판 보너스 준비 완료' : '📺 광고 보고 다음 판 보너스';
+}
+function continueRound(){
+  // 낮은 단계 물건 몇 개 치우기
+  const filled = [];
+  for (let i = 0; i < N; i++) if (S.board[i] > 0) filled.push(i);
+  filled.sort((x, y) => S.board[x] - S.board[y] || Math.random() - .5);
+  filled.slice(0, CONTINUE_REMOVE).forEach(i => S.board[i] = 0);
+  S.continued = true; S.over = false; undoStack = [];
+  hide('endOverlay'); render(); save();
+  floatMsg('이어하기! 낮은 단계 물건 ' + CONTINUE_REMOVE + '개를 치웠어요');
+}
+
+/* ===================== 광고 (테스트 모드) ===================== */
+let adBusy = false;
+function askReward(kind){
+  const map = {
+    energy: ['광고 보고 에너지 받기', '광고를 끝까지 보면 에너지 ' + ENERGY_AD_AMOUNT + '을 받아요.'],
+    item:   ['광고 보고 빈칸 비우기', '광고를 끝까지 보면 가장 낮은 단계 물건 하나를 치워 빈칸을 만들어요.'],
+    cont:   ['광고 보고 이어하기', '광고를 끝까지 보면 낮은 단계 물건 ' + CONTINUE_REMOVE + '개를 치우고 이어서 해요. 한 판에 한 번만 할 수 있어요.'],
+    taps:   ['광고 보고 ' + STAGE_AD_TAPS + '회 더 받기', '광고를 끝까지 보면 생성기를 ' + STAGE_AD_TAPS + '번 더 누를 수 있어요. 한 스테이지에 한 번만 할 수 있어요.'],
+    stcont: ['광고 보고 이어하기', '광고를 끝까지 보면 이 스테이지를 이어서 해요. 한 스테이지에 한 번만 할 수 있어요.'],
+    bonus:  ['광고 보고 보너스 받기', '광고를 끝까지 보면 다음 판의 시작 물건이 모두 한 단계 높아져요.'],
+  };
+  if (adBusy) return;
+  if (kind === 'item' && empties().length === N) { toast('판에 물건이 없어요'); return; }
+  $('cfTitle').textContent = map[kind][0]; $('cfText').textContent = map[kind][1];
+  $('cfOk').onclick = () => { hide('confirmOverlay'); playAd(kind, () => reward(kind)); };
+  show('confirmOverlay');
+}
+function reward(kind){
+  if (kind === 'energy') { S.energy += ENERGY_AD_AMOUNT; render(); save(); floatMsg('⚡ 에너지 +' + ENERGY_AD_AMOUNT); }
+  if (kind === 'item') {
+    let idx = -1, low = 99;
+    for (let i = 0; i < N; i++) if (S.board[i] > 0 && S.board[i] < low) { low = S.board[i]; idx = i; }
+    if (idx >= 0) { snapshot(); S.board[idx] = 0; render(); save(); floatMsg(LEVELS[low].name + ' 하나를 치웠어요'); }
+  }
+  if (kind === 'cont') continueRound();
+  if (kind === 'taps') { S.energy += STAGE_AD_TAPS; S.continued = true; render(); save(); floatMsg('횟수 +' + STAGE_AD_TAPS); }
+  if (kind === 'stcont') stageContinue();
+  if (kind === 'bonus') { store.set(KEY.bonus, true); updateBonusBtn(); toast('⭐ 다음 판은 한 단계 높은 물건으로 시작해요'); }
+}
+// 광고 진입점. 보상형(energy/item/cont/bonus)은 끝까지 봤을 때만 onDone을 부름.
+function playAd(kind, onDone){
+  if (AdMob) return playAdMob(kind, onDone);
+  if (ADS.mode === 'h5' && typeof window.adBreak === 'function') return playH5Ad(kind, onDone);
+  return playTestAd(kind, onDone);
+}
+const AD_NAMES = { taps:'reward_stage_taps', stcont:'reward_stage_continue', energy:'reward_energy', item:'reward_item', cont:'reward_continue', bonus:'reward_bonus_start', interstitial:'round_end' };
+function playH5Ad(kind, onDone){
+  adBusy = true;
+  let shown = false;
+  const done = () => { adBusy = false; };
+  if (kind === 'interstitial') {
+    window.adBreak({ type:'next', name:AD_NAMES[kind],
+      beforeAd(){ shown = true; muteAll(true); },
+      afterAd(){ muteAll(false); },
+      adBreakDone(){ done(); } });
+    return;
+  }
+  window.adBreak({ type:'reward', name:AD_NAMES[kind],
+    beforeAd(){ muteAll(true); },
+    afterAd(){ muteAll(false); },
+    beforeReward(showAdFn){ shown = true; showAdFn(); },
+    adDismissed(){ toast('광고를 끝까지 봐야 보상을 받아요'); },
+    adViewed(){ if (onDone) onDone(); },
+    adBreakDone(){ done(); if (!shown) toast('지금은 볼 수 있는 광고가 없어요. 잠시 뒤에 다시 해 주세요'); } });
+}
+// 안드로이드 앱: AdMob 보상형·전면 광고
+async function playAdMob(kind, onDone){
+  adBusy = true; muteAll(true);
+  const subs = [];
+  const finish = () => { subs.forEach(h => h.then(x => x.remove())); adBusy = false; muteAll(false); };
+  const opts = id => ({ adId: id, isTesting: ADS.admobTest });
+  try {
+    if (kind === 'interstitial') {
+      await AdMob.prepareInterstitial(opts(ADS.admobInterstitial));
+      await AdMob.showInterstitial();
+      finish();
+      return;
+    }
+    let rewarded = false;
+    subs.push(AdMob.addListener('onRewardedVideoAdReward', () => { rewarded = true; }));
+    await new Promise(async (resolve, reject) => {
+      subs.push(AdMob.addListener('onRewardedVideoAdDismissed', resolve));
+      subs.push(AdMob.addListener('onRewardedVideoAdFailedToShow', reject));
+      try { await AdMob.prepareRewardVideoAd(opts(ADS.admobRewarded)); await AdMob.showRewardVideoAd(); }
+      catch (e) { reject(e); }
+    });
+    finish();
+    if (rewarded) { if (onDone) onDone(); }
+    else toast('광고를 끝까지 봐야 보상을 받아요');
+  } catch (e) {
+    finish();
+    if (kind !== 'interstitial') toast('지금은 볼 수 있는 광고가 없어요. 잠시 뒤에 다시 해 주세요');
+  }
+}
+let muted = false;
+function muteAll(m){ muted = m; bgmUpdate(); }
+function playTestAd(kind, onDone){
+  adBusy = true;
+  const rewarded = kind !== 'interstitial';
+  $('adKind').textContent = rewarded ? '보상형 광고' : '전면 광고';
+  $('adReward').textContent = rewarded ? '끝까지 보면 보상을 받아요' : '판이 끝난 뒤 표시 (최소 간격 ' + (INTERSTITIAL_GAP_MS / 1000) + '초)';
+  const close = $('adClose');
+  let left = AD_TEST_SECONDS;
+  close.disabled = true; close.textContent = '잠시만요… ' + left;
+  $('adTimer').textContent = left + '초';
+  show('adOverlay'); muteAll(true);
+  const t = setInterval(() => {
+    left--;
+    $('adTimer').textContent = Math.max(0, left) + '초';
+    if (left <= 0) {
+      clearInterval(t);
+      close.disabled = false;
+      close.textContent = rewarded ? '보상 받기' : '닫기 ✕';
+    } else close.textContent = '잠시만요… ' + left;
+  }, 1000);
+  close.onclick = () => {
+    if (close.disabled) return;
+    clearInterval(t); hide('adOverlay'); adBusy = false; muteAll(false);
+    if (onDone) onDone();
+  };
+}
+function initAds(){
+  if (NATIVE && window.Capacitor.registerPlugin) {
+    AdMob = window.Capacitor.registerPlugin('AdMob');
+    AdMob.initialize({ initializeForTesting: ADS.admobTest })
+      .then(() => AdMob.requestConsentInfo().then(info => { if (info.isConsentFormAvailable && info.status === 'REQUIRED') return AdMob.showConsentForm(); }))
+      .catch(() => {});
+    if (ADS.admobTest) { $('adModeTag').textContent = 'AdMob 테스트 광고'; $('adModeTag').style.display = ''; }
+    return;
+  }
+  if (ADS.mode === 'test') { $('adModeTag').style.display = ''; return; }
+  // Google H5 게임 광고 (Ad Placement API)
+  window.adsbygoogle = window.adsbygoogle || [];
+  window.adBreak = window.adConfig = function(o){ window.adsbygoogle.push(o); };
+  const sc = document.createElement('script');
+  sc.async = true;
+  sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(ADS.adClient);
+  sc.setAttribute('data-ad-client', ADS.adClient);
+  if (ADS.h5Test) { sc.setAttribute('data-adbreak-test', 'on'); $('adModeTag').textContent = 'Google 테스트 광고'; $('adModeTag').style.display = ''; }
+  sc.crossOrigin = 'anonymous';
+  document.head.appendChild(sc);
+  window.adConfig({ preloadAdBreaks:'on', sound: soundOn ? 'on' : 'off', onReady(){} });
+}
+
+/* ===================== 드래그 (마우스 + 터치) ===================== */
+let drag = null, ghost = null;
+boardEl.addEventListener('pointerdown', e => {
+  if (S.over || adBusy) return;
+  const cell = e.target.closest('.cell'); if (!cell) return;
+  const i = +cell.dataset.i; if (!(S.board[i] > 0)) return;
+  e.preventDefault();
+  drag = { from: i, lv: S.board[i], x0: e.clientX, y0: e.clientY, moved: false, pid: e.pointerId };
+  stopHint();
+  try { boardEl.setPointerCapture(e.pointerId); } catch(_){}
+});
+boardEl.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.moved && Math.hypot(dx, dy) > 6) {
+    drag.moved = true;
+    const src = cells[drag.from];
+    ghost = src.firstChild.cloneNode(true);
+    ghost.className = 'ghost';
+    ghost.style.width = src.clientWidth + 'px'; ghost.style.height = src.clientHeight + 'px';
+    document.body.appendChild(ghost);
+    src.firstChild.classList.add('drag-src');
+    highlightTargets(drag.from);
+  }
+  if (drag.moved && ghost) {
+    ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
+    hoverAt(e.clientX, e.clientY);
+  }
+});
+function endDrag(e){
+  if (!drag || (e && e.pointerId !== drag.pid)) return;
+  const d = drag; drag = null;
+  clearHover();
+  if (ghost) { ghost.remove(); ghost = null; }
+  const srcItem = cells[d.from].firstChild; if (srcItem) srcItem.classList.remove('drag-src');
+  if (!d.moved) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  if (!el) return;
+  const ord = el.closest('.order');
+  if (ord) { const k = +ord.dataset.k; if (S.orders[k] && S.orders[k].lv === d.lv) deliver(k, d.from); else floatMsg('주문한 물건이 아니에요'); return; }
+  const cell = el.closest('.cell'); if (!cell) return;
+  const to = +cell.dataset.i;
+  if (to === d.from) return;
+  if (S.board[to] < 0) { floatMsg('잠긴 상자예요. 바로 옆에서 합치면 열려요'); return; }
+  if (!S.board[to]) moveTo(d.from, to);
+  else if (S.board[to] === d.lv && d.lv < MAXLV) merge(d.from, to);
+  else if (d.lv === MAXLV && S.board[to] === MAXLV) floatMsg('콘서트는 더 합칠 수 없어요');
+  else swap(d.from, to);
+}
+function swap(a, b){
+  snapshot();
+  const t = S.board[a]; S.board[a] = S.board[b]; S.board[b] = t;
+  render(); save();
+}
+boardEl.addEventListener('pointerup', endDrag);
+boardEl.addEventListener('pointercancel', () => { if (ghost) ghost.remove(); ghost = null; clearHover(); if (drag) { const s = cells[drag.from].firstChild; s && s.classList.remove('drag-src'); } drag = null; });
+function highlightTargets(from){
+  const lv = S.board[from];
+  cells.forEach((c, i) => { if (i !== from && S.board[i] === lv && lv < MAXLV) c.classList.add('target'); });
+}
+let hoverEl = null;
+function hoverAt(x, y){
+  if (hoverEl) { hoverEl.classList.remove('drop-hover'); hoverEl = null; }
+  if (ghost) ghost.style.visibility = 'hidden';
+  const el = document.elementFromPoint(x, y);
+  if (ghost) ghost.style.visibility = '';
+  const ord = el && el.closest('.order');
+  if (ord && S.orders[+ord.dataset.k] && S.orders[+ord.dataset.k].lv === drag.lv) { ord.classList.add('drop-hover'); hoverEl = ord; }
+}
+function clearHover(){ cells.forEach(c => c.classList.remove('target')); if (hoverEl) { hoverEl.classList.remove('drop-hover'); hoverEl = null; } ordersEl.querySelectorAll('.drop-hover').forEach(o => o.classList.remove('drop-hover')); }
+
+// 주문 칸 탭: click 대신 pointerup으로 처리 (끌기 직후 브라우저가 click을 빼먹는 경우 대비)
+let ordDown = null;
+ordersEl.addEventListener('pointerdown', e => { ordDown = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+ordersEl.addEventListener('pointerup', e => {
+  const d = ordDown; ordDown = null;
+  if (!d || d.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || drag || adBusy || S.over) return;
+  const ord = e.target.closest('.order'); if (!ord) return;
+  const k = +ord.dataset.k;
+  if (isStage() && S.orders[k] && S.orders[k].got >= S.orders[k].n) floatMsg('이 목표는 완료했어요');
+  else if (S.orders[k] && S.board.includes(S.orders[k].lv)) deliver(k);
+  else floatMsg(LEVELS[S.orders[k].lv].name + '을(를) 만들어 오세요');
+});
+
+/* ===================== 소리 ===================== */
+let actx = null;
+function sfx(type, lv){
+  if (!soundOn || muted || sfxVol <= 0) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const notes = { spawn:[523], click:[440], merge:[523, 659, 784].slice(0, 1 + ((lv || 2) % 3)), order:[659, 784, 1046], over:[392, 330, 262], venue:[523, 659, 784, 1046], fanfare:[523, 659, 784, 1046, 784, 1046, 1318] }[type] || [440];
+    notes.forEach((f, k) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle'; o.frequency.value = f * (type === 'merge' ? 1 + ((lv || 1) - 1) * 0.04 : 1);
+      const t = actx.currentTime + k * 0.08;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.225 * sfxVol / 100), t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.2);
+    });
+  } catch(_){}
+}
+/* ===================== 배경음악 (Web Audio로 직접 연주, 외부 파일 없음) =====================
+ * 밝은 팝 느낌의 16마디 반복. C - G - Am - F / C - Em - F - G 진행.
+ * 휴대폰은 첫 터치 뒤에만 소리가 날 수 있어서, 첫 터치 때 시작함.
+ */
+let musicOn = store.get(KEY.music, true);
+let musicVol = store.get(KEY.musicVol, 70), sfxVol = store.get(KEY.sfxVol, 80);
+const bgmGain = () => Math.max(0.0002, 0.6 * musicVol / 100);
+const BGM = { layer: 0, bpm: 108, vol: 0.42, timer: 0, next: 0, step: 0, master: null, playing: false };
+const CHORDS = [ // 루트(MIDI), 화음 구성음
+  [48,[60,64,67]], [43,[59,62,67]], [45,[60,64,69]], [41,[60,65,69]],
+  [48,[60,64,67]], [40,[59,64,67]], [41,[60,65,69]], [43,[59,62,67]],
+];
+// 마디마다 8분음표 8개 멜로디 (0 = 쉼). 화음 위를 오가는 가벼운 선율
+const MELODY = [
+  [72,0,76,79, 76,0,74,72], [74,0,71,74, 79,0,0,0],  [76,0,72,76, 81,79,76,0], [77,0,76,74, 72,0,0,0],
+  [72,0,76,79, 84,0,79,76], [76,0,79,76, 74,0,71,0], [72,74,76,0, 77,76,74,72],[74,0,0,79, 0,0,0,0],
+];
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function bgmNote(f, t, dur, type, gain, dest){
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(dest || BGM.master); o.start(t); o.stop(t + dur + 0.05);
+}
+let noiseBuf = null;
+function bgmHat(t, gain){
+  if (!noiseBuf) { noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.05, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  s.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = 7000;
+  g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+  s.connect(f).connect(g).connect(BGM.master); s.start(t);
+}
+function bgmKick(t){
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+  g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+  o.connect(g).connect(BGM.master); o.start(t); o.stop(t + 0.2);
+}
+function bgmSchedule(){
+  const e8 = 60 / BGM.bpm / 2; // 8분음표 길이
+  while (BGM.next < actx.currentTime + 0.25) {
+    const t = BGM.next, st = BGM.step % 64, bar = Math.floor(st / 8), k = st % 8;
+    const [root, chord] = CHORDS[bar];
+    if (k === 0 || k === 4) chord.forEach(m => bgmNote(mtof(m), t, e8 * 3.6, 'sine', 0.07));      // 부드러운 화음
+    if (k % 2 === 0) bgmNote(mtof(root), t, e8 * 1.6, 'triangle', 0.32);                           // 베이스
+    else if (k === 3 || k === 7) bgmNote(mtof(root + 12), t, e8 * 0.8, 'triangle', 0.16);
+    const mel = MELODY[bar][k];
+    const L = BGM.layer; // 0 연습실: 화음+베이스 / 1 클럽: +드럼 / 2 공연장: +멜로디 / 3 스타디움: +멜로디 겹침·박수
+    if (mel && L >= 2) bgmNote(mtof(mel), t, e8 * 1.7, 'triangle', 0.2);
+    if (mel && L >= 3) bgmNote(mtof(mel + 12), t, e8 * 1.2, 'sine', 0.07);
+    if (L >= 3 && (k === 2 || k === 6)) bgmHat(t, 0.22);                                     // 멜로디
+    if (L >= 1 && (k === 0 || k === 4)) bgmKick(t);
+    if (L >= 1) bgmHat(t, k % 2 ? 0.05 : 0.09);
+    else if (k === 2 || k === 6) bgmHat(t, 0.04);
+    BGM.next += e8; BGM.step++;
+  }
+}
+function bgmStart(){
+  if (BGM.playing) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    if (!BGM.master) { const comp = actx.createDynamicsCompressor(); comp.connect(actx.destination); BGM.master = actx.createGain(); BGM.master.connect(comp); }
+    BGM.master.gain.cancelScheduledValues(actx.currentTime);
+    BGM.master.gain.setValueAtTime(0.0001, actx.currentTime);
+    BGM.master.gain.exponentialRampToValueAtTime(bgmGain(), actx.currentTime + 0.8);
+    BGM.next = actx.currentTime + 0.1; BGM.playing = true;
+    BGM.timer = setInterval(bgmSchedule, 80); bgmSchedule();
+  } catch(_){}
+}
+function bgmStop(){
+  if (!BGM.playing) return;
+  BGM.playing = false; clearInterval(BGM.timer);
+  try { BGM.master.gain.cancelScheduledValues(actx.currentTime); BGM.master.gain.setTargetAtTime(0.0001, actx.currentTime, 0.08); } catch(_){}
+}
+let audioUnlocked = false;
+function bgmUpdate(){
+  const want = musicOn && musicVol > 0 && audioUnlocked && !muted && !document.hidden;
+  if (want) bgmStart(); else bgmStop();
+}
+// 첫 터치/클릭/키 입력 뒤에 음악 시작 (휴대폰 자동재생 제한 대응)
+// 터치할 때마다 오디오가 멈춰 있으면 다시 깨움 (브라우저가 처음 한 번을 막는 경우 대비)
+['pointerdown','pointerup','click','keydown','touchend'].forEach(ev => window.addEventListener(ev, () => {
+  try { if (actx && actx.state !== 'running') actx.resume(); } catch(_){}
+  if (!audioUnlocked) { audioUnlocked = true; bgmUpdate(); }
+}, { capture: true }));
+document.addEventListener('visibilitychange', bgmUpdate);
+function toggleMusic(){ musicOn = !musicOn; store.set(KEY.music, musicOn); audioUnlocked = true; updateSoundBtns(); bgmUpdate(); }
+
+function updateSoundBtns(){
+  const mOn = musicOn && musicVol > 0, sOn = soundOn && sfxVol > 0;
+  $('soundBtn2').style.opacity = (mOn || sOn) ? '1' : '.45';
+  $('musicTg').classList.toggle('off', !mOn); $('musicTg').closest('.vol-row').classList.toggle('off', !mOn);
+  $('sfxTg').classList.toggle('off', !sOn); $('sfxTg').closest('.vol-row').classList.toggle('off', !sOn);
+  $('sfxTg').textContent = sOn ? '🔊' : '🔇';
+  $('musicVol').value = musicVol; $('sfxVol').value = sfxVol;
+  $('musicVol').style.setProperty('--p', musicVol + '%'); $('sfxVol').style.setProperty('--p', sfxVol + '%');
+  $('musicVal').textContent = mOn ? musicVol : '꺼짐'; $('sfxVal').textContent = sOn ? sfxVol : '꺼짐';
+}
+function onMusicVol(){
+  musicVol = +$('musicVol').value; store.set(KEY.musicVol, musicVol);
+  if (musicVol > 0 && !musicOn) { musicOn = true; store.set(KEY.music, true); }
+  audioUnlocked = true;
+  try { if (BGM.playing && BGM.master) BGM.master.gain.setTargetAtTime(bgmGain(), actx.currentTime, 0.05); } catch(_){}
+  bgmUpdate(); updateSoundBtns();
+}
+let sfxPreviewT = 0;
+function onSfxVol(){
+  sfxVol = +$('sfxVol').value; store.set(KEY.sfxVol, sfxVol);
+  if (sfxVol > 0 && !soundOn) { soundOn = true; store.set(KEY.sound, true); }
+  updateSoundBtns();
+  clearTimeout(sfxPreviewT); sfxPreviewT = setTimeout(() => sfx('merge', 3), 120);
+}
+function toggleSound(){ soundOn = !soundOn; store.set(KEY.sound, soundOn); updateSoundBtns(); if (soundOn) sfx('click'); if (ADS.mode === 'h5' && window.adConfig) window.adConfig({ sound: soundOn ? 'on' : 'off' }); }
+
+/* ===================== 화면 전환 ===================== */
+function show(id){ $(id).classList.add('on'); }
+function hide(id){ $(id).classList.remove('on'); }
+function showScreen(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+function floatMsg(t){
+  const m = document.createElement('div'); m.className = 'msg'; m.textContent = t;
+  $('play').appendChild(m); setTimeout(() => m.remove(), 1150);
+}
+function toast(t){ const m = document.createElement('div'); m.className = 'toast'; m.textContent = t; document.body.appendChild(m); setTimeout(() => m.remove(), 1600); }
+
+function renderStart(){
+  $('startBest').textContent = best.toLocaleString();
+  $('startMaxLv').textContent = maxLvEver ? maxLvEver + '단계 ' + LEVELS[maxLvEver].name : '-';
+  const sv = store.get(KEY.save, null);
+  $('continueBtn').style.display = sv && sv.S && !sv.S.over ? '' : 'none';
+  const prog = stageProg();
+  $('stageBtn').textContent = '스테이지 ' + prog.unlocked + ' 도전';
+  $('startStages').textContent = prog.unlocked - 1;
+  $('startBtn').textContent = '자유 모드';
+  $('continueBtn').textContent = '이어서 하기';
+  $('bonusOn').style.display = store.get(KEY.bonus, false) ? '' : 'none';
+  document.querySelectorAll('.logo-row .tile').forEach(t => { const lv = +t.dataset.lv; t.style.cssText = levelStyle(lv); t.innerHTML = LEVELS[lv].em; });
+  const chain = $('chain'); chain.innerHTML = '';
+  for (let lv = 1; lv <= MAXLV; lv++) {
+    const c = document.createElement('div'); c.className = 'c';
+    c.innerHTML = '<i style="' + levelStyle(lv) + '">' + LEVELS[lv].em + '</i>' + LEVELS[lv].name;
+    chain.appendChild(c);
+  }
+  updateSoundBtns();
+}
+function goStart(){ stopHint(); hide('endOverlay'); hide('stageOverlay'); save(); showScreen('start'); renderStart(); }
+function startNew(){
+  if (adBusy) return;
+  store.del(KEY.save); newGame(); hide('endOverlay'); showScreen('play'); render(); save(); sfx('click');
+  if (S.bonusStart) floatMsg('⭐ 보너스! 한 단계 높게 시작');
+}
+function resume(){
+  const sv = store.get(KEY.save, null);
+  if (sv && sv.S) { S = sv.S; undoStack = sv.undoStack || []; } else newGame();
+  if (!S.mode) S.mode = 'free';
+  showScreen('play'); render();
+  if (S.over) { if (isStage()) stageEnd(allGoalsDone(), true); else endRound(true); }
+}
+
+/* ===================== 버튼 ===================== */
+$('startBtn').onclick = startNew;
+$('stageBtn').onclick = () => startStage(stageProg().unlocked);
+$('stNextBtn').onclick = () => startStage(S.stage + 1);
+$('stRetryBtn').onclick = () => startStage(S.stage);
+$('stHomeBtn').onclick = goStart;
+$('stAdBtn').onclick = () => { if (!S.continued) askReward('stcont'); };
+$('continueBtn').onclick = resume;
+const openSound = () => { updateSoundBtns(); show('soundOverlay'); };
+$('soundBtn').onclick = openSound;
+$('soundBtn2').onclick = openSound;
+$('soundClose').onclick = () => hide('soundOverlay');
+$('soundOverlay').addEventListener('click', e => { if (e.target.id === 'soundOverlay') hide('soundOverlay'); });
+$('musicTg').onclick = () => { if (musicVol === 0) { musicVol = 50; store.set(KEY.musicVol, 50); musicOn = true; store.set(KEY.music, true); audioUnlocked = true; updateSoundBtns(); bgmUpdate(); } else toggleMusic(); };
+$('sfxTg').onclick = () => { if (sfxVol === 0) { sfxVol = 50; store.set(KEY.sfxVol, 50); soundOn = true; store.set(KEY.sound, true); updateSoundBtns(); sfx('click'); } else toggleSound(); };
+$('musicVol').addEventListener('input', onMusicVol);
+$('sfxVol').addEventListener('input', onSfxVol);
+$('homeBtn').onclick = goStart;
+$('genBtn').onclick = spawn;
+$('undoBtn').onclick = undo;
+$('itemAdBtn').onclick = () => askReward('item');
+$('continueAdBtn').onclick = () => { if (!S.continued) askReward('cont'); };
+$('bonusAdBtn').onclick = () => { if (!store.get(KEY.bonus, false)) askReward('bonus'); };
+$('againBtn').onclick = startNew;
+$('endHomeBtn').onclick = goStart;
+$('cfCancel').onclick = () => hide('confirmOverlay');
+window.addEventListener('resize', () => { if ($('play').classList.contains('on')) layoutBoard(); });
+window.addEventListener('pagehide', save);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+/* 확인용 */
+window.__merge = { startStage, stageDef, get bgm(){ return BGM.playing; }, get audio(){ return actx ? actx.state : "none"; }, get state(){ return S; }, get best(){ return best; }, cells, render, isOver, checkEnd, LEVELS };
+
+initAds();
+renderStart();
+showScreen('start');
+})();
+</script>
+</body>
+</html>
