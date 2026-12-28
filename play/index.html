@@ -435,9 +435,10 @@ const START_ENERGY = 30;
 const ENERGY_AD_AMOUNT = 15;
 const CONTINUE_REMOVE = 4;          // 이어하기 때 치우는 낮은 단계 물건 수
 const INTERSTITIAL_GAP_MS = 90 * 1000; // 전면 광고 최소 간격
+const NO_INTER_STAGES = 3; // 스테이지 1~3은 끝나도 전면 광고 없음 (자유 모드는 그 기기의 첫 판도 없음)
 const AD_TEST_SECONDS = 3;
 const HINT_IDLE_MS = 7000;           // 가만히 있으면 합칠 수 있는 짝을 살짝 흔들어 알려 줌
-const KEY = { help:'mergeStage.helpSeen', lockTip:'mergeStage.lockTip', stage:'mergeStage.stageProg', best:'mergeStage.best', save:'mergeStage.save', sound:'mergeStage.sound', music:'mergeStage.music', musicVol:'mergeStage.musicVol', sfxVol:'mergeStage.sfxVol', maxlv:'mergeStage.maxlv', lastInter:'mergeStage.lastInter', bonus:'mergeStage.bonusNext', concerts:'mergeStage.concerts' };
+const KEY = { help:'mergeStage.helpSeen', lockTip:'mergeStage.lockTip', stage:'mergeStage.stageProg', best:'mergeStage.best', save:'mergeStage.save', sound:'mergeStage.sound', music:'mergeStage.music', musicVol:'mergeStage.musicVol', sfxVol:'mergeStage.sfxVol', maxlv:'mergeStage.maxlv', lastInter:'mergeStage.lastInter', firstFree:'mergeStage.firstFreeDone', bonus:'mergeStage.bonusNext', concerts:'mergeStage.concerts' };
 
 /* ===================== 광고 설정 =====================
  * mode: 'test' → 게임 안의 테스트 광고 화면만 보여 주고 네트워크 요청을 하지 않음 (지금 기본값)
@@ -857,6 +858,9 @@ function endRound(fromResume){
   sfx('over');
   show('endOverlay');
   if (fromResume || ADS.noAds) return;
+  // 그 기기에서 처음 끝낸 자유 모드 판은 전면 광고 없음 (이어하기 뒤 다시 끝나도 같은 판으로 봄)
+  if (!store.get(KEY.firstFree, false)) { store.set(KEY.firstFree, true); S.noInter = true; save(); }
+  if (S.noInter) return;
   // 전면 광고: 결과 화면이 뜬 뒤, 최소 간격이 지났으면
   const last = store.get(KEY.lastInter, 0);
   if (Date.now() - last >= INTERSTITIAL_GAP_MS) {
@@ -905,7 +909,7 @@ function stageEnd(win, fromResume){
   show('stageOverlay');
   if (fromResume) return;
   if (win) { sfx('fanfare'); confetti(50); } else sfx('over');
-  maybeInterstitial('stageOverlay');
+  if (S.stage > NO_INTER_STAGES) maybeInterstitial('stageOverlay');
 }
 function stageContinue(){
   // 실패 뒤 이어하기: 횟수를 다 썼으면 +5회, 칸이 막혔으면 낮은 물건 치우기 (한 번만)
